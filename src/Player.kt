@@ -1,7 +1,7 @@
 class Player (val name: String, val size: Int = 10) {
-    private val _field: Array<CharArray> = Array(size) { CharArray(size) { '.' } }
+    private val _field: Array<Array<CellState>> = Array(size) { Array(size) { CellState.EMPTY } }
 
-    fun field(): Array<CharArray> = _field
+    fun field(): Array<Array<CellState>> = _field
 
     private var _shots: Int = 0
     private var _hits: Int = 0
@@ -25,10 +25,10 @@ class Player (val name: String, val size: Int = 10) {
                 for (c in 0 until size) {
                     val a = _field[r][c]
                     val show = when {
-                        !showShips && a == '#' -> '.'
+                        !showShips && a == CellState.SHIP -> CellState.EMPTY
                         else -> a
                     }
-                    print(" $show  |")
+                    print(" ${show.toChar()}  |")
                 }
                 println()
                 println(border)
@@ -43,10 +43,10 @@ class Player (val name: String, val size: Int = 10) {
                 for (c in _field[r].indices) {
                     val a = _field[r][c]
                     val show = when {
-                        !showShips && a == '#' -> '.'
+                        !showShips && a == CellState.SHIP -> CellState.EMPTY
                         else -> a
                     }
-                    print("$show ")
+                    print("${show.toChar()} ")
                 }
                 println()
             }
@@ -54,13 +54,13 @@ class Player (val name: String, val size: Int = 10) {
     }
 
     fun placeShip(row: Int, col: Int) {
-        if (row in 0 until size && col in 0 until size) {
-            _field[row][col] = '#'
+        if (row in 0 until _field.size && col in 0 until _field.size) {
+            _field[row][col] = CellState.SHIP
         }
     }
     fun markShot(row: Int, col: Int, hit: Boolean) {
-        if (row in 0 until size && col in 0 until size) {
-            _field[row][col] = if (hit) 'X' else 'O'
+        if (row in 0 until _field.size && col in 0 until _field.size) {
+            _field[row][col] = if (hit) CellState.HIT else CellState.MISS
         }
     }
 
@@ -91,7 +91,7 @@ class Player (val name: String, val size: Int = 10) {
         _shipsLeft = 20
         for (r in _field.indices) {
             for (c in _field[r].indices) {
-                _field[r][c] = '.'
+                _field[r][c] = CellState.EMPTY
             }
         }
     }

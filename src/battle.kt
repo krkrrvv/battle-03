@@ -52,6 +52,8 @@ fun main() {
     player.reset()
     println(player.status())
 
+    ShipType.printShipTypes()
+
 }
 
 fun printBothFields(player: Player, enemy: Player, showEnemyShips: Boolean = false) {
@@ -70,11 +72,11 @@ fun printBothFields(player: Player, enemy: Player, showEnemyShips: Boolean = fal
 
     for(r in 0 until size) {
         print("$r  ")
-        for(c in 0 until size) print("${player.field()[r][c]} ")
+        for(c in 0 until size) print("${player.field()[r][c].toChar()} ")
         print("     ")
         print("$r  ")
         for(c in 0 until size) {
-            val a1 = enemy.field()[r][c]
+            val a1 = enemy.field()[r][c].toChar()
             val show = when {
                 !showEnemyShips && a1 == '#' -> '.'
                 else -> a1
