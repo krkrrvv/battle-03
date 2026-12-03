@@ -14,46 +14,6 @@ class Player (val name: String, val size: Int = 10) {
     val shipsLeft: Int
         get() = _shipsLeft
 
-//    fun printField(showShips: Boolean = true, debug: Boolean = false) {
-//        println("=== Поле игрока $name ===")
-//        val size = _field.size
-//        if(debug) {
-//            val border = "   " + "+" + "----+".repeat(size)
-//            println(border)
-//            for (r in 0 until size) {
-//                print("$r  |")
-//                for (c in 0 until size) {
-//                    val a = _field[r][c]
-//                    val show = when {
-//                        !showShips && a == CellState.SHIP -> CellState.EMPTY
-//                        else -> a
-//                    }
-//                    print(" ${show.toChar()}  |")
-//                }
-//                println()
-//                println(border)
-//            }
-//        }
-//        else {
-//            print("   ")
-//            for (c in _field.indices) print("$c ")
-//            println()
-//            for (r in _field.indices) {
-//                print("$r  ")
-//                for (c in _field[r].indices) {
-//                    val a = _field[r][c]
-//                    val show = when {
-//                        !showShips && a == CellState.SHIP -> CellState.EMPTY
-//                        else -> a
-//                    }
-//                    print("${show.toChar()} ")
-//                }
-//                println()
-//            }
-//        }
-//    }
-
-
     fun placeShip(startRow: Int, startCol: Int, size: Int, horizontal: Boolean): Boolean {
         if (!canPlaceShip(startRow, startCol, size, horizontal)) {
             return false
@@ -65,17 +25,19 @@ class Player (val name: String, val size: Int = 10) {
         }
         return true
     }
-    fun shoot(row: Int, col: Int): Boolean {
+    fun canShootAt(row: Int, col: Int): Boolean {
         if (!isInside(row, col)) {
-            println("Выстрел за границей поля!")
             return false
         }
-        val current = _field[row][col]
-        if (current == CellState.HIT || current == CellState.MISS) {
-            println("Сюда уже стреляли!")
+        val state = _field[row][col]
+        return state != CellState.HIT && state != CellState.MISS
+    }
+    fun shoot(row: Int, col: Int): Boolean {
+        if (!canShootAt(row, col)) {
+            println("Выстрел невозможен: за границей или сюда уже стреляли.")
             return false
         }
-        val hit = (current == CellState.SHIP)
+        val hit = (_field[row][col] == CellState.SHIP)
         _field[row][col] = if (hit) CellState.HIT else CellState.MISS
         registerShot(hit)
         return hit
