@@ -3,73 +3,67 @@ import kotlin.random.Random
 fun isGameOver(player: Player, enemy: Player): Boolean {
     return !player.hasShips() || !enemy.hasShips()
 }
-fun main() {
-    val player = Player("Вы")
-    val enemy = Player("Компьютер")
+private fun askCell(): Cell? {
+    val parts = readlnOrNull()?.trim()?.split(Regex("\\s+")) ?: return null
+    if (parts.size != 2) return null
+    val row = parts[0].toIntOrNull() ?: return null
+    val col = parts[1].toIntOrNull() ?: return null
+    return Cell(row, col)
+}
 
-    println("Выберите сложность (1 - EASY, 2 - MEDIUM, 3 - HARD):")
-    val diffInp = readln().trim()
-    val difficulty = when (diffInp) {
-        "1" -> Difficulty.EASY
-        "2" -> Difficulty.MEDIUM
-        else -> Difficulty.HARD
-    }
-    val ai = EnemyAI(player, difficulty)
-    printRules()
-    println("===  Расстановка ваших кораблей  ===")
-    placePlayerShips(player)
-    println()
-    println("===  Компьютер расставляет корабли  ===")
-    placeEnemyShips(enemy)
-    println()
-    println("===  Игра началась  ===")
-    var playerTurn = true
-    var turnCount = 0
-    while (!isGameOver(player, enemy)) {
-        turnCount++
-        printBothFields(player, enemy)
-        println()
-        if (playerTurn) {
-            println("Ваш ход. Введите координаты выстрела (row col):")
-            val input = readln().trim().split(" ")
-            if (input.size != 2) {
-                println("Ошибка: нужно два числа через пробел.")
-                continue
-            }
-            val r = input[0].toIntOrNull()
-            val c = input[1].toIntOrNull()
-            if (r == null || c == null) {
-                println("Ошибка: координаты должны быть числами.")
-                continue
-            }
-            val hit = enemy.shoot(r, c)
-            if (hit) {
-                println("Попадание!")
-            } else {
-                println("Промах.")
-                playerTurn = false
-            }
-        } else {
-            println("Ход компьютера...")
-            val (r, c) = ai.chooseShot()
-            val hit = player.shoot(r, c)
-            ai.onShotResult(r, c, hit)
-            if (hit) {
-                println("Компьютер попал в ($r, $c)!")
-            } else {
-                println("Компьютер промахнулся в ($r, $c).")
-                playerTurn = true
-            }
+private fun resultText(result: ShotResult): String = when (result) {
+    ShotResult.Miss -> "Промах"
+    ShotResult.Hit -> "Ранен"
+    is ShotResult.Sunk -> "Убит (${result.cells.size} палуб)"
+    ShotResult.AlreadyShot -> "Сюда уже стреляли"
+    ShotResult.OutOfBounds -> "Клетка вне поля"
+}
+
+private fun reportFromHuman(actual: ShotResult): ShotResult {
+    while (true) {
+        print("Сообщите результат компьютеру: м - мимо, р - ранен, у - убит: ")
+        val answer = readlnOrNull()?.trim()?.lowercase() ?: return actual
+        val expected = when (actual) {
+            ShotResult.Miss -> "м"
+            ShotResult.Hit -> "р"
+            is ShotResult.Sunk -> "у"
+            else -> return actual
         }
-        println()
+        if (answer == expected) return actual
+        println("Ответ не совпадает с вашим полем. Проверьте клетки и повторите.")
     }
-    if (enemy.hasShips()) {
-        println("Победил компьютер!")
-    } else {
-        println("Вы победили!")
+}
+fun main() {
+    val human = Player("Вы")
+    val computer = Player("Компьютер")
+    val ai = EnemyAI()
+    printRules()
+    placePlayerShips(human)
+    placeEnemyShips(computer)
+    var humanTurn = true
+    while (human.hasShips() && computer.hasShips()) {
+        printBothFields(human, computer)
+        if (humanTurn) {
+            print("Ваш выстрел (строка столбец): ")
+            val cell = askCell()
+            if (cell == null) { println("Введите два целых числа."); continue }
+            val result = computer.shoot(cell)
+            println(resultText(result))
+            if (result == ShotResult.Miss) humanTurn = false
+        } else {
+            ai.printDiagnostics()
+            val cell = ai.chooseShot() ?: error("Нет доступных клеток для выстрела")
+            println("Компьютер стреляет в ${cell.row} ${cell.col}")
+            val actual = human.shoot(cell)
+            val reported = reportFromHuman(actual)
+            ai.onShotResult(cell, reported)
+            println("Компьютер: ${resultText(reported)}")
+            if (reported == ShotResult.Miss) humanTurn = true
+        }
     }
-    println("Компьютер потопил ${ai.countSunkShips()} кораблей.")
-    println("Игра длилась $turnCount ходов.")
-    ai.reset()
+    printBothFields(human, computer)
+    println(if (human.hasShips()) "Вы победили!" else "Победил компьютер!")
+    println(human.status())
+    println(computer.status())
 }
 

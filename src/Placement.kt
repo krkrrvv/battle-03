@@ -1,91 +1,52 @@
 import kotlin.random.Random
 
 fun placePlayerShips(player: Player) {
-    val plan = listOf(4, 3, 3, 2, 2, 2, 1, 1, 1, 1)
-    var index = 0
-    while (index < plan.size) {
-        val expectedSize = plan[index]
-        println()
-        println("Ставим корабль №${index + 1} из ${plan.size} (${expectedSize} палуб).")
-        printField(player, false)
-
-        println("Введите начальную координату (row col): ")
-        val input = readln().trim().split(" ")
-        if (input.size != 2) {
-            println("Ошибка: нужно два числа через пробел.")
-            continue
-        }
-        val startRow = input[0].toIntOrNull()
-        val startCol = input[1].toIntOrNull()
-        if (startRow == null || startCol == null) {
-            println("Ошибка: координаты должны быть числами.")
-            continue
-        }
-        println("Введите тип корабля (1, 2, 3 или 4): ")
-        val size = readln().trim().toIntOrNull()
-        if (size == null || size !in 1..4) {
-            println("Тип корабля должен быть 1, 2, 3 или 4.")
-            continue
-        }
-        if (size != expectedSize) {
-            println("Сейчас нужно ставить корабль из $expectedSize палуб, а не $size.")
-            continue
-        }
-        println("Введите направление (h - вправо, v - вниз): ")
-        val dir = readln().trim().lowercase()
-        if (dir != "h" && dir != "v") {
-            println("Ошибка: направление должно быть h или v.")
-            continue
-        }
-        val horizontal = (dir == "h")
-        val ok = player.placeShip(startRow, startCol, size, horizontal)
-        if (ok) {
-            println("корабль поставлен!")
-            index++
-        } else {
-            println("Нельзя поставить корабль здесь. Попробуйте снова.")
+    for ((index, size) in FLEET.withIndex()) {
+        while (true) {
+            println("\nКорабль ${index + 1}/${FLEET.size}: $size палуб(ы)")
+            printField(player, false)
+            println(if (size == 1) "Введите строку и столбец: 4 2" else
+                "Введите строку, столбец и направление: 4 2 h (вправо) или 4 2 v (вниз)")
+            val parts = readlnOrNull()?.trim()?.split(Regex("\\s+")) ?: return
+            val expected = if (size == 1) 2 else 3
+            if (parts.size != expected) {
+                println("Нужно $expected элемента(ов). Попробуйте снова.")
+                continue
+            }
+            val row = parts[0].toIntOrNull()
+            val col = parts[1].toIntOrNull()
+            val direction = if (size == 1) "h" else parts[2].lowercase()
+            if (row == null || col == null || direction !in listOf("h", "v")) {
+                println("Некорректные координаты или направление.")
+                continue
+            }
+            val result = player.placeShip(Cell(row, col), size, direction == "h")
+            if (result == ShipPlacementResult.Success) break // выходим из while(true), если корабль поставлен
+            when (result) {
+                ShipPlacementResult.OutOfBounds -> println("Ошибка: корабль выходит за границы поля.")
+                ShipPlacementResult.TouchingShip -> println("Ошибка: корабль касается другого.")
+                else -> println("Неизвестная ошибка.")
+            }
         }
     }
-    println()
-    println("Все корабли расставлены!")
+    println("Ваш флот готов!")
     printField(player, false)
 }
 fun placeEnemyShips(enemy: Player) {
-    val plan = listOf(4, 3, 3, 2, 2, 2, 1, 1, 1, 1).shuffled()
-    val maxResets = 1000
-    var resets = 0
-    var index = 0
-    while (index < plan.size) {
-        val size = plan[index]
-        var placed = false
-        val cells = mutableListOf<Pair<Int, Int>>()
-        for (r in 0 until enemy.field().size) {
-            for (c in 0 until enemy.field().size) {
-                cells.add(Pair(r, c))
-            }
+    repeat(1000) {
+        enemy.reset()
+        val successful = FLEET.shuffled().all { size ->
+            val choices = (0 until FIELD_SIZE).flatMap { r ->
+                (0 until FIELD_SIZE).flatMap { c ->
+                    listOf(Cell(r, c) to true, Cell(r, c) to false)
+                }
+            }.shuffled()
+            choices.any { (start, horizontal) -> enemy.placeShip(start, size, horizontal) == ShipPlacementResult.Success }
         }
-        cells.shuffle()
-        for (cell in cells) {
-            val r = cell.first
-            val c = cell.second
-            if (!placed && enemy.placeShip(r, c, size, true)) {
-                placed = true
-            }
-            if (!placed && enemy.placeShip(r, c ,size, false)) {
-                placed = true
-            }
-        }
-        if (placed) {
-            index++
-        } else {
-            resets++
-            if (resets > maxResets) {
-                println("Не удалось расставить корабли компьютера за $maxResets попыток.")
-                return
-            }
-            enemy.reset()
-            index = 0
+        if (successful) {
+            println("Компьютер расставил корабли.")
+            return
         }
     }
-    println("Компьютер расставил корабли.")
+    error("Не удалось расставить флот компьютера")
 }
