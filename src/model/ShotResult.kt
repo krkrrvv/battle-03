@@ -1,3 +1,5 @@
+package model
+
 sealed interface ShotResult {
     data object Miss : ShotResult
     data object Hit : ShotResult

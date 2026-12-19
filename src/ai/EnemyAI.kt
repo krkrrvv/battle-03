@@ -1,4 +1,12 @@
+package ai
+
+import model.Cell
+import model.Direction
+import model.FIELD_SIZE
 import kotlin.random.Random
+import model.*
+import model.neighborsIncludingDiagonals
+
 enum class Difficulty {
     EASY,
     MEDIUM,
@@ -7,19 +15,21 @@ enum class Difficulty {
 class EnemyAI {
     private val fired = mutableSetOf<Cell>()
     private val forbidden = mutableSetOf<Cell>()
-    private val wounded = mutableListOf<Cell>()
+    private val wounded = mutableSetOf<Cell>()
+    private val cells = allCells()
 
     fun chooseShot(): Cell? {
-        val candidates = allCells().filter { it !in fired && it !in forbidden }
+        val candidates = cells.filter { it !in fired && it !in forbidden }
+        val available = candidates.toSet()
         if (candidates.isEmpty()) return null
         if (wounded.isNotEmpty()) {
-            val hunt = huntCandidates().filter { it in candidates }
-            if (hunt.isNotEmpty()) return hunt.first()
+            val hunt = huntCandidates().firstOrNull { it in available }
+            if (hunt != null) return hunt
         }
-        // Шахматный поиск: корабли длиной >= 2 не пересекаем об чём-то.
         val checkerboard = candidates.filter { (it.row + it.col) % 2 == 0 }
         return (checkerboard.ifEmpty { candidates }).random(Random)
     }
+
     private fun huntCandidates(): List<Cell> {
         if (wounded.size == 1) {
             val first = wounded.first()
@@ -66,17 +76,5 @@ class EnemyAI {
     fun reset() { fired.clear(); forbidden.clear(); wounded.clear() }
     private fun allCells(): List<Cell> = (0 until FIELD_SIZE).flatMap { r ->
         (0 until FIELD_SIZE).map { c -> Cell(r, c) }
-    }
-    fun printDiagnostics() {
-        val all = allCells()
-        val available = all.count { it !in fired && it !in forbidden }
-        val forbiddenCount = forbidden.size
-        val firedCount = fired.size
-        println("--- ДИАГНОСТИКА ИИ ---")
-        println("Всего клеток: ${all.size}")
-        println("Доступных для выстрела: $available")
-        println("Уже обстреляно (fired): $firedCount")
-        println("Запрещено (forbidden): $forbiddenCount")
-        println("----------------------")
     }
 }

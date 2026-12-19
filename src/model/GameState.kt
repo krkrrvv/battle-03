@@ -1,3 +1,5 @@
+package model
+
 enum class GameState {
     PLACING,
     PLAYER_TURN,

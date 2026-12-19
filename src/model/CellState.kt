@@ -1,3 +1,5 @@
+package model
+
 enum class CellState(val symbol: Char) {
     EMPTY('.'),
     SHIP('#'),

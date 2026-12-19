@@ -1,4 +1,11 @@
-import kotlin.random.Random
+package console
+
+import model.Player
+import ai.EnemyAI
+import model.Cell
+
+import model.*
+import engine.BattleModel
 
 fun isGameOver(player: Player, enemy: Player): Boolean {
     return !player.hasShips() || !enemy.hasShips()
@@ -40,25 +47,22 @@ fun main() {
     printRules()
     placePlayerShips(human)
     placeEnemyShips(computer)
-    var humanTurn = true
-    while (human.hasShips() && computer.hasShips()) {
+    val battle = BattleModel(human, computer)
+    while (!battle.isFinished) {
         printBothFields(human, computer)
-        if (humanTurn) {
+        if (battle.humanTurn) {
             print("Ваш выстрел (строка столбец): ")
             val cell = askCell()
             if (cell == null) { println("Введите два целых числа."); continue }
-            val result = computer.shoot(cell)
+            val result = battle.fire(cell)
             println(resultText(result))
-            if (result == ShotResult.Miss) humanTurn = false
         } else {
-            ai.printDiagnostics()
             val cell = ai.chooseShot() ?: error("Нет доступных клеток для выстрела")
             println("Компьютер стреляет в ${cell.row} ${cell.col}")
-            val actual = human.shoot(cell)
+            val actual = battle.fire(cell)
             val reported = reportFromHuman(actual)
             ai.onShotResult(cell, reported)
             println("Компьютер: ${resultText(reported)}")
-            if (reported == ShotResult.Miss) humanTurn = true
         }
     }
     printBothFields(human, computer)

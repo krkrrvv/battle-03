@@ -1,3 +1,5 @@
+package model
+
 data class Cell(val row: Int, val col: Int) {
     fun isInside(): Boolean = row in 0 until FIELD_SIZE && col in 0 until FIELD_SIZE
 }
