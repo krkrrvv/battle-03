@@ -38,7 +38,10 @@ class Player(val name: String) {
         return fleet.place(type, start, direction)
     }
 
-
+    fun livingShips(): List<Ship> = fleet.living()
+    fun ship(id: Int): Ship? = fleet.find(id)
+    fun manoeuvre(id: Int, action: Manoeuvre, commit: Boolean = true): Boolean = fleet.manoeuvre(id, action, commit)
+    fun clearMisses() = misses.clear()
 
     fun hasShips(): Boolean = fleet.hasShips()
 

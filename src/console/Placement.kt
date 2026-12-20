@@ -13,6 +13,7 @@ fun placePlayerShips(player: Player) {
             printField(player, false)
             println("Введите строку, столбец и направление носа: w — вверх, a — влево, s — вниз, d — вправо.")
             println("Пример: 4 2 a. Для однопалубного направление тоже обязательно.")
+            print("РАССТАНОВКА > ")
             val parts = readlnOrNull()?.trim()?.split(Regex("\\s+")) ?: return
             if (parts.size != 3) {
                 println("Нужно три элемента. Попробуйте снова.")
@@ -50,7 +51,7 @@ fun placeEnemyShips(enemy: Player) {
             choices.any { (start, direction) -> enemy.placeShip(start, size, direction) }
         }
         if (successful) {
-            println("Компьютер расставил корабли.")
+            println("${enemy.name}: флот расставлен автоматически.")
             return
         }
     }
